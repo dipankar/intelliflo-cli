@@ -1,0 +1,63 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/intelliflo",
+    "crates/intelliflo-api",
+    "crates/intelliflo-config",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["Intelliflo CLI Contributors"]
+repository = "https://github.com/intelliflo/intelliflo-cli"
+
+[workspace.dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+futures = "0.3"
+
+# HTTP & networking
+reqwest = { version = "0.12", features = ["json", "multipart", "stream"] }
+url = "2"
+urlencoding = "2"
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+
+# CLI
+clap = { version = "4", features = ["derive", "env", "wrap_help", "string"] }
+
+# OAuth2
+oauth2 = "4"
+
+# Error handling
+thiserror = "1"
+anyhow = "1"
+
+# Security
+secrecy = { version = "0.8", features = ["serde"] }
+
+# Configuration
+directories = "5"
+
+# Output formatting
+tabled = "0.15"
+colored = "2"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Local crates
+intelliflo-api = { path = "crates/intelliflo-api" }
+intelliflo-config = { path = "crates/intelliflo-config" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

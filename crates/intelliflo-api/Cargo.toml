@@ -1,0 +1,36 @@
+[package]
+name = "intelliflo-api"
+description = "API client library for Intelliflo CRM"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# HTTP & networking
+reqwest = { workspace = true }
+url = { workspace = true }
+urlencoding = { workspace = true }
+
+# Async
+tokio = { workspace = true }
+futures = { workspace = true }
+
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+
+# OAuth2
+oauth2 = { workspace = true }
+
+# Error handling
+thiserror = { workspace = true }
+
+# Security
+secrecy = { workspace = true }
+
+# Logging
+tracing = { workspace = true }
+
+# Local crates
+intelliflo-config = { workspace = true }
