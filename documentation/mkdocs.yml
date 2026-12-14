@@ -1,10 +1,9 @@
 site_name: Intelliflo CLI Documentation
-site_description: Command-line interface for the Intelliflo Platform API
-site_author: Intelliflo CLI Contributors
-site_url: https://intelliflo.github.io/intelliflo-cli/
+site_description: Unofficial command-line interface for the Intelliflo Platform API
+site_author: Dipankar Sarkar
 
-repo_name: intelliflo/intelliflo-cli
-repo_url: https://github.com/intelliflo/intelliflo-cli
+repo_name: dipankar/intelliflo-cli
+repo_url: https://github.com/dipankar/intelliflo-cli
 
 theme:
   name: material
@@ -93,6 +92,6 @@ nav:
 extra:
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/intelliflo/intelliflo-cli
+      link: https://github.com/dipankar/intelliflo-cli
 
-copyright: Copyright &copy; 2024 Intelliflo CLI Contributors
+copyright: Copyright &copy; 2026 Dipankar Sarkar. Unofficial; not affiliated with or endorsed by Intelliflo.

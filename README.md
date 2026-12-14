@@ -1,36 +1,38 @@
 # Intelliflo CLI
 
+A command-line interface for the Intelliflo Platform API (the UK financial-adviser CRM), with JSON-first output for scripts and AI agents.
+
+> Unofficial. Not affiliated with or endorsed by Intelliflo.
+
 [![Rust](https://img.shields.io/badge/rust-1.75+-orange.svg)](https://www.rust-lang.org)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/intelliflo/intelliflo-cli/ci.yml?branch=main)](https://github.com/intelliflo/intelliflo-cli/actions)
-[![Crates.io](https://img.shields.io/crates/v/intelliflo)](https://crates.io/crates/intelliflo)
-[![Downloads](https://img.shields.io/crates/d/intelliflo)](https://crates.io/crates/intelliflo)
-
-A powerful command-line interface for the Intelliflo Platform API, optimized for both human users and AI agent integration.
 
 ## Features
 
-- **AI-Optimized Output** - JSON-first design with structured errors for seamless AI agent integration
-- **Multi-Region Support** - Full support for UK (`gb`) and US (`us`) API regions
-- **Comprehensive Coverage** - 100% API coverage across all Intelliflo Platform endpoints
-- **Profile Management** - Multiple named profiles for different environments and tenants
-- **Secure Credentials** - OAuth2 client credentials flow with automatic token refresh
-- **OData Filtering** - Full OData query support for filtering and sorting
-- **Multiple Output Formats** - JSON (default) or human-readable tables
+- **AI-friendly output** - JSON by default, with structured errors and distinct exit codes
+- **Multi-region** - UK (`uk`, default) and US (`us`) API regions
+- **14 command groups** - `advisers`, `assets`, `clients`, `config`, `documents`, `fees`, `funds`, `leads`, `opportunities`, `plans`, `quotes`, `servicecases`, `tenants`, `webhooks` (see [API coverage](documentation/docs/reference/api-coverage.md) for the endpoints wrapped)
+- **Profiles** - multiple named profiles for different environments and tenants
+- **OAuth2 client credentials** - automatic token refresh; credentials file written with `0600` permissions on Unix
+- **OData filtering** - `--filter`, `--order-by`, `--top`, `--skip` on list commands
+- **Output formats** - JSON (default) or human-readable tables
 
 ## Quick Start
 
 ### Installation
 
+Not published on crates.io. Install from GitHub with Cargo (Rust 1.75+):
+
 ```bash
-# Install from crates.io
-cargo install intelliflo
+cargo install --git https://github.com/dipankar/intelliflo-cli intelliflo
 
 # Or build from source
-git clone https://github.com/intelliflo/intelliflo-cli.git
+git clone https://github.com/dipankar/intelliflo-cli.git
 cd intelliflo-cli
 cargo install --path crates/intelliflo
 ```
+
+You need your own Intelliflo developer credentials (client ID, client secret, API key).
 
 ### Configuration
 
@@ -111,7 +113,7 @@ Use `intelliflo <command> --help` for detailed usage of each command.
 
 ## AI Agent Integration
 
-The CLI is designed for seamless integration with AI agents and automation tools:
+The CLI is designed to be called by AI agents and automation tools:
 
 ```bash
 # JSON output is machine-readable
@@ -245,43 +247,13 @@ cargo test
 RUST_LOG=debug cargo run -- clients list
 ```
 
-### Project Structure
-
-```
-intelliflo-cli/
-├── crates/
-│   ├── intelliflo/           # CLI binary and command handlers
-│   │   ├── src/
-│   │   │   ├── cli.rs        # Clap command definitions
-│   │   │   ├── commands/     # Command implementations
-│   │   │   ├── context.rs    # Runtime context
-│   │   │   ├── error.rs      # CLI error types
-│   │   │   └── output/       # Output formatting (JSON/table)
-│   │   └── Cargo.toml
-│   ├── intelliflo-api/       # API client library
-│   │   ├── src/
-│   │   │   ├── client.rs     # HTTP client
-│   │   │   ├── auth/         # OAuth2 authentication
-│   │   │   ├── endpoints/    # API endpoint implementations
-│   │   │   └── models/       # API data models
-│   │   └── Cargo.toml
-│   └── intelliflo-config/    # Configuration management
-│       ├── src/
-│       │   ├── lib.rs        # Config loading/saving
-│       │   ├── profile.rs    # Profile management
-│       │   └── env.rs        # Environment variables
-│       └── Cargo.toml
-├── Cargo.toml                # Workspace configuration
-└── README.md
-```
-
 ### Architecture
 
-The CLI follows a modular architecture with three main crates:
+The workspace has three crates (details in [architecture.md](documentation/docs/contributing/architecture.md)):
 
 - **`intelliflo`** - The CLI binary, using Clap for argument parsing and providing command implementations
-- **`intelliflo-api`** - Standalone API client library with OAuth2 authentication and full API coverage
-- **`intelliflo-config`** - Configuration management with profile support and secure credential storage
+- **`intelliflo-api`** - Standalone API client library with OAuth2 authentication and typed endpoint modules
+- **`intelliflo-config`** - Configuration management with profile support and credential storage
 
 ## API Regions
 
@@ -290,16 +262,19 @@ The CLI follows a modular architecture with three main crates:
 | UK (default) | `https://api.gb.intelliflo.net/v2` | `https://identity.gb.intelliflo.net` |
 | US | `https://api.us.intelliflo.net/v2` | `https://identity.us.intelliflo.net` |
 
+## Documentation
+
+Full documentation (command reference, guides, exit codes, environment variables) lives in [`documentation/docs`](documentation/docs). To browse it locally:
+
+```bash
+pip install mkdocs-material
+cd documentation && mkdocs serve
+```
+
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+Issues and pull requests are welcome at [github.com/dipankar/intelliflo-cli](https://github.com/dipankar/intelliflo-cli/issues). See the [development guide](documentation/docs/contributing/development.md).
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT - see [LICENSE](LICENSE).

@@ -1,50 +1,24 @@
 # Installation
 
-There are several ways to install the Intelliflo CLI.
+!!! note
+    The Intelliflo CLI is an unofficial, community project. It is not affiliated with or endorsed by Intelliflo.
+    It is not published on crates.io and there are no pre-built binaries; install it with Cargo from source.
 
-## From Crates.io (Recommended)
-
-The easiest way to install is using Cargo:
+## From GitHub with Cargo
 
 ```bash
-cargo install intelliflo
+cargo install --git https://github.com/dipankar/intelliflo-cli intelliflo
 ```
 
-This installs the latest version from [crates.io](https://crates.io/crates/intelliflo).
-
-## From Source
+## From a Local Clone
 
 Clone the repository and build:
 
 ```bash
-git clone https://github.com/intelliflo/intelliflo-cli.git
+git clone https://github.com/dipankar/intelliflo-cli.git
 cd intelliflo-cli
 cargo install --path crates/intelliflo
 ```
-
-## From Pre-built Binaries
-
-Download pre-built binaries from the [GitHub Releases](https://github.com/intelliflo/intelliflo-cli/releases) page.
-
-=== "Linux"
-
-    ```bash
-    curl -LO https://github.com/intelliflo/intelliflo-cli/releases/latest/download/intelliflo-linux-x86_64.tar.gz
-    tar xzf intelliflo-linux-x86_64.tar.gz
-    sudo mv intelliflo /usr/local/bin/
-    ```
-
-=== "macOS"
-
-    ```bash
-    curl -LO https://github.com/intelliflo/intelliflo-cli/releases/latest/download/intelliflo-darwin-x86_64.tar.gz
-    tar xzf intelliflo-darwin-x86_64.tar.gz
-    sudo mv intelliflo /usr/local/bin/
-    ```
-
-=== "Windows"
-
-    Download `intelliflo-windows-x86_64.zip` and add the extracted directory to your PATH.
 
 ## Verify Installation
 
@@ -62,7 +36,7 @@ intelliflo 0.1.0
 
 ## Requirements
 
-- **Rust 1.75+** - Required for building from source
+- **Rust 1.75+** - Required to build and install
 - **OpenSSL** - Required on Linux for TLS support
 
 ### Linux Dependencies
@@ -78,28 +52,6 @@ On Fedora/RHEL:
 ```bash
 sudo dnf install openssl-devel
 ```
-
-## Shell Completions
-
-Generate shell completions for your shell:
-
-=== "Bash"
-
-    ```bash
-    intelliflo completions bash > ~/.local/share/bash-completion/completions/intelliflo
-    ```
-
-=== "Zsh"
-
-    ```bash
-    intelliflo completions zsh > ~/.zfunc/_intelliflo
-    ```
-
-=== "Fish"
-
-    ```bash
-    intelliflo completions fish > ~/.config/fish/completions/intelliflo.fish
-    ```
 
 ## Next Steps
 

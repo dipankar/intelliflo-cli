@@ -14,15 +14,15 @@ Understand the codebase structure, design decisions, and implementation patterns
 
 ## Quick Links
 
-- [GitHub Repository](https://github.com/intelliflo/intelliflo-cli)
-- [Issue Tracker](https://github.com/intelliflo/intelliflo-cli/issues)
-- [Pull Requests](https://github.com/intelliflo/intelliflo-cli/pulls)
+- [GitHub Repository](https://github.com/dipankar/intelliflo-cli)
+- [Issue Tracker](https://github.com/dipankar/intelliflo-cli/issues)
+- [Pull Requests](https://github.com/dipankar/intelliflo-cli/pulls)
 
 ## Ways to Contribute
 
 ### Report Bugs
 
-Found a bug? [Open an issue](https://github.com/intelliflo/intelliflo-cli/issues/new) with:
+Found a bug? [Open an issue](https://github.com/dipankar/intelliflo-cli/issues/new) with:
 
 - CLI version (`intelliflo --version`)
 - Steps to reproduce
@@ -31,7 +31,7 @@ Found a bug? [Open an issue](https://github.com/intelliflo/intelliflo-cli/issues
 
 ### Suggest Features
 
-Have an idea? [Open a feature request](https://github.com/intelliflo/intelliflo-cli/issues/new) with:
+Have an idea? [Open a feature request](https://github.com/dipankar/intelliflo-cli/issues/new) with:
 
 - Use case description
 - Proposed solution

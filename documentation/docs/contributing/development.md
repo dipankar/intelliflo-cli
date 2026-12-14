@@ -27,7 +27,7 @@ sudo dnf install gcc openssl-devel
 ### Clone the Repository
 
 ```bash
-git clone https://github.com/intelliflo/intelliflo-cli.git
+git clone https://github.com/dipankar/intelliflo-cli.git
 cd intelliflo-cli
 ```
 
@@ -351,13 +351,14 @@ pub async fn my_function() {
 
 ## Release Process
 
-1. Update version in `Cargo.toml`
-2. Update CHANGELOG
-3. Create release PR
-4. Merge and tag
-5. CI publishes to crates.io
+The CLI is not published to crates.io and there is no release automation. To cut a version:
+
+1. Update `version` in the workspace `Cargo.toml`
+2. Merge to `main`
+3. Tag the commit (e.g. `git tag v0.1.1 && git push --tags`)
+
+Users install a tag with `cargo install --git https://github.com/dipankar/intelliflo-cli --tag v0.1.1 intelliflo`.
 
 ## Getting Help
 
-- [GitHub Issues](https://github.com/intelliflo/intelliflo-cli/issues)
-- [GitHub Discussions](https://github.com/intelliflo/intelliflo-cli/discussions)
+- [GitHub Issues](https://github.com/dipankar/intelliflo-cli/issues)

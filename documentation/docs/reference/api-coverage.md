@@ -1,10 +1,10 @@
 # API Coverage
 
-This page maps Intelliflo Platform API endpoints to their CLI command equivalents.
+This page maps the Intelliflo Platform API endpoints that the CLI currently wraps to their CLI command equivalents. It does not cover the whole Intelliflo API; endpoints not listed here are not implemented.
 
 ## Coverage Summary
 
-| Category | Endpoints | CLI Commands |
+| Category | Endpoints wrapped | CLI Commands |
 |----------|-----------|--------------|
 | Clients | 20+ | `clients *` |
 | Leads | 6 | `leads *` |

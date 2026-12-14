@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 /// Intelliflo CRM CLI - optimized for AI agent usage
 ///
-/// A comprehensive command-line interface for Intelliflo CRM with 100% API coverage.
+/// An unofficial command-line interface for the Intelliflo Platform API.
 /// All commands output structured JSON by default for easy parsing by AI agents.
 #[derive(Parser)]
 #[command(name = "intelliflo")]

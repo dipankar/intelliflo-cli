@@ -1,6 +1,6 @@
 # AI Agent Integration
 
-The Intelliflo CLI is designed for seamless integration with AI agents and LLM-based automation tools. This guide covers best practices for building AI-powered workflows.
+The Intelliflo CLI is designed for integration with AI agents and LLM-based automation tools. This guide covers best practices for building AI-powered workflows.
 
 ## Design Principles
 

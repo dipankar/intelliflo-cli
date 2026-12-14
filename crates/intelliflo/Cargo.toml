@@ -1,9 +1,11 @@
 [package]
 name = "intelliflo"
-description = "CLI for Intelliflo CRM - optimized for AI agent usage"
+description = "Unofficial CLI for the Intelliflo platform API, optimized for AI agent usage"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+authors.workspace = true
+repository.workspace = true
 
 [[bin]]
 name = "intelliflo"

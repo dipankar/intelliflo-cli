@@ -1,6 +1,9 @@
 # Intelliflo CLI
 
-Welcome to the Intelliflo CLI documentation. This command-line interface provides comprehensive access to the Intelliflo Platform API, designed for both human users and AI agent integration.
+Welcome to the Intelliflo CLI documentation. This command-line interface wraps the Intelliflo Platform API, designed for both human users and AI agent integration.
+
+!!! note
+    Unofficial. Not affiliated with or endorsed by Intelliflo.
 
 ## Features
 
@@ -10,19 +13,19 @@ Welcome to the Intelliflo CLI documentation. This command-line interface provide
 
     ---
 
-    JSON-first output with structured errors for seamless AI agent integration
+    JSON-first output with structured errors and exit codes for AI agents and scripts
 
 -   :material-earth:{ .lg .middle } **Multi-Region**
 
     ---
 
-    Full support for UK and US API regions
+    UK and US API regions
 
--   :material-check-all:{ .lg .middle } **100% API Coverage**
+-   :material-check-all:{ .lg .middle } **14 Command Groups**
 
     ---
 
-    Access every Intelliflo Platform endpoint from the command line
+    advisers, assets, clients, config, documents, fees, funds, leads, opportunities, plans, quotes, servicecases, tenants, webhooks
 
 -   :material-account-multiple:{ .lg .middle } **Profile Management**
 

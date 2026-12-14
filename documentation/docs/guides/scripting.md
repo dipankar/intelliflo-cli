@@ -301,7 +301,7 @@ jobs:
       - uses: actions/checkout@v3
 
       - name: Install Intelliflo CLI
-        run: cargo install intelliflo
+        run: cargo install --git https://github.com/dipankar/intelliflo-cli intelliflo
 
       - name: Export Clients
         env:
@@ -323,7 +323,7 @@ jobs:
 
 ```dockerfile
 FROM rust:1.75 as builder
-RUN cargo install intelliflo
+RUN cargo install --git https://github.com/dipankar/intelliflo-cli intelliflo
 
 FROM debian:bookworm-slim
 COPY --from=builder /usr/local/cargo/bin/intelliflo /usr/local/bin/

@@ -10,8 +10,8 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-authors = ["Intelliflo CLI Contributors"]
-repository = "https://github.com/intelliflo/intelliflo-cli"
+authors = ["Dipankar Sarkar"]
+repository = "https://github.com/dipankar/intelliflo-cli"
 
 [workspace.dependencies]
 # Async runtime
