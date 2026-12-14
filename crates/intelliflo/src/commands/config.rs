@@ -1,11 +1,16 @@
 //! Config command handler
 
 use crate::cli::{AuthAction, ConfigAction, ConfigCommand, ProfileAction};
+use crate::context::{resolve_urls, Context, GlobalOptions};
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_config::{Config, Profile, ProfileCredentials};
+use intelliflo_config::{Config, EnvConfig, Profile, ProfileCredentials};
 
-pub async fn execute(cmd: ConfigCommand, output: &dyn Output) -> Result<(), CliError> {
+pub async fn execute(
+    cmd: ConfigCommand,
+    globals: &GlobalOptions,
+    output: &dyn Output,
+) -> Result<(), CliError> {
     match cmd.action {
         ConfigAction::Show => {
             let config = Config::load()?;
@@ -38,7 +43,7 @@ pub async fn execute(cmd: ConfigCommand, output: &dyn Output) -> Result<(), CliE
             handle_profile(cmd.action, output).await?;
         }
         ConfigAction::Auth(cmd) => {
-            handle_auth(cmd.action, output).await?;
+            handle_auth(cmd.action, globals, output).await?;
         }
     }
     Ok(())
@@ -87,19 +92,13 @@ async fn handle_profile(action: ProfileAction, output: &dyn Output) -> Result<()
                 config.save_credentials()?;
                 output.print_success(&format!("Profile '{}' deleted successfully", name));
             } else {
-                return Err(CliError::InvalidInput(format!(
-                    "Profile '{}' not found",
-                    name
-                )));
+                return Err(CliError::NotFound(format!("Profile '{}' not found", name)));
             }
         }
         ProfileAction::Use { name } => {
             let mut config = Config::load()?;
             if !config.list_profiles().contains(&name.as_str()) {
-                return Err(CliError::InvalidInput(format!(
-                    "Profile '{}' not found",
-                    name
-                )));
+                return Err(CliError::NotFound(format!("Profile '{}' not found", name)));
             }
             config.default_profile = Some(name.clone());
             config.save()?;
@@ -109,7 +108,11 @@ async fn handle_profile(action: ProfileAction, output: &dyn Output) -> Result<()
     Ok(())
 }
 
-async fn handle_auth(action: AuthAction, output: &dyn Output) -> Result<(), CliError> {
+async fn handle_auth(
+    action: AuthAction,
+    globals: &GlobalOptions,
+    output: &dyn Output,
+) -> Result<(), CliError> {
     match action {
         AuthAction::Login {
             profile,
@@ -150,28 +153,61 @@ async fn handle_auth(action: AuthAction, output: &dyn Output) -> Result<(), CliE
                 profile_name
             ));
         }
-        AuthAction::Status { profile } => {
+        AuthAction::Status { profile, check } => {
             let config = Config::load()?;
-            let profile_name = profile.or(config.default_profile.clone()).ok_or_else(|| {
-                CliError::InvalidInput(
-                    "No profile specified and no default profile set".to_string(),
-                )
-            })?;
+            let env = EnvConfig::load();
+            let profile_name = profile
+                .or(env.profile.clone())
+                .or(config.default_profile.clone());
+            let source = if env.has_complete_credentials() {
+                "environment"
+            } else if env.has_credentials() {
+                "environment+profile"
+            } else {
+                "profile"
+            };
 
-            match config.get_credentials(Some(&profile_name)) {
-                Ok(_) => {
-                    output.print_data(&serde_json::json!({
+            match config.get_credentials(profile_name.as_deref()) {
+                Ok(credentials) => {
+                    let (api_url, auth_url) =
+                        resolve_urls(&config, profile_name.as_deref(), globals.region.as_deref());
+                    let mut status = serde_json::json!({
                         "profile": profile_name,
+                        "configured": true,
                         "authenticated": true,
-                        "region": config.get_region(Some(&profile_name)),
-                        "api_url": config.get_api_url(Some(&profile_name)),
-                    }))?;
+                        "credential_source": source,
+                        "client_id": credentials.client_id,
+                        "tenant_id": credentials.tenant_id,
+                        "region": config.get_region(profile_name.as_deref()),
+                        "api_url": api_url,
+                        "auth_url": auth_url,
+                    });
+                    if check {
+                        // Request a token so the credentials are actually verified.
+                        let ctx = Context::new(&GlobalOptions {
+                            profile: profile_name.clone(),
+                            dry_run: false,
+                            ..globals.clone()
+                        })
+                        .await?;
+                        ctx.client.check_auth().await?;
+                        status["token_check"] = "ok".into();
+                    } else {
+                        status["token_check"] = "skipped".into();
+                    }
+                    output.print_data(&status)?;
                 }
                 Err(e) => {
+                    let err = CliError::from(e);
+                    if check {
+                        return Err(err);
+                    }
+                    // Without --check this is a status report, not a failure.
                     output.print_data(&serde_json::json!({
                         "profile": profile_name,
+                        "configured": false,
                         "authenticated": false,
-                        "error": e.to_string()
+                        "error": err.to_json(),
                     }))?;
                 }
             }

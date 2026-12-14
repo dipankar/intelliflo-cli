@@ -1,11 +1,11 @@
 //! Leads command handler
 
 use crate::cli::{LeadsAction, LeadsCommand};
+use crate::commands::fetch_list;
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(
     cmd: LeadsCommand,
@@ -14,20 +14,11 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         LeadsAction::List(opts) => {
-            let params = ListParams::new().top(opts.top).skip(opts.skip);
-            let params = if let Some(f) = opts.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-            let params = if let Some(o) = opts.order_by {
-                params.order_by(o)
-            } else {
-                params
-            };
-
-            let result = ctx.client.leads().list(params).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&opts, |params| async move {
+                ctx.client.leads().list(params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         LeadsAction::Get { id } => {
             let lead = ctx.client.leads().get(id).await?;

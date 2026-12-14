@@ -1,11 +1,11 @@
 //! Service cases command handler
 
 use crate::cli::{ServiceCasesAction, ServiceCasesCommand};
+use crate::commands::fetch_list;
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(
     cmd: ServiceCasesCommand,
@@ -14,15 +14,11 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         ServiceCasesAction::List { client_id, options } => {
-            let params = ListParams::new().top(options.top).skip(options.skip);
-            let params = if let Some(f) = options.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-
-            let result = ctx.client.servicecases().list(client_id, params).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&options, |params| async move {
+                ctx.client.servicecases().list(client_id, params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         ServiceCasesAction::Get { client_id, case_id } => {
             let case = ctx.client.servicecases().get(client_id, case_id).await?;

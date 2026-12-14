@@ -316,6 +316,15 @@ impl Config {
         names.sort_unstable();
         names
     }
+
+    /// Whether `INTELLIFLO_API_URL` / `INTELLIFLO_AUTH_URL` are set, as
+    /// `(api_url_set, auth_url_set)`. These take precedence over `--region`.
+    pub fn has_url_overrides(&self) -> (bool, bool) {
+        (
+            self.env_config.api_url.is_some(),
+            self.env_config.auth_url.is_some(),
+        )
+    }
 }
 
 /// Write a file readable only by the owner (0600 on Unix), creating it with

@@ -19,18 +19,24 @@ pub enum OutputFormat {
     Table,
 }
 
+/// Pagination metadata printed alongside a list
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ListMeta {
+    /// Total matching items, when the API reports it
+    pub total_count: Option<i64>,
+    /// Whether more items exist beyond those returned
+    pub has_more: bool,
+    /// `--skip` value for the next page, when known
+    pub next_skip: Option<u32>,
+}
+
 /// Trait for CLI output (uses serde_json::Value for dyn compatibility)
 pub trait Output {
     /// Print a single item
     fn print(&self, data: &serde_json::Value) -> anyhow::Result<()>;
 
     /// Print a list of items with pagination metadata
-    fn print_list(
-        &self,
-        items: &serde_json::Value,
-        count: Option<i64>,
-        has_more: bool,
-    ) -> anyhow::Result<()>;
+    fn print_list(&self, items: &serde_json::Value, meta: &ListMeta) -> anyhow::Result<()>;
 
     /// Print an error
     fn print_error(&self, error: &serde_json::Value);
@@ -69,7 +75,12 @@ impl<O: Output + ?Sized> OutputExt for O {
         has_more: bool,
     ) -> anyhow::Result<()> {
         let value = serde_json::to_value(items)?;
-        Output::print_list(self, &value, count, has_more)
+        let meta = ListMeta {
+            total_count: count,
+            has_more,
+            next_skip: None,
+        };
+        Output::print_list(self, &value, &meta)
     }
 }
 

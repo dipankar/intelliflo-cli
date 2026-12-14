@@ -16,21 +16,44 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Commands,
 
-    /// Output format (json or table)
-    #[arg(long, global = true, default_value = "json", env = "INTELLIFLO_FORMAT")]
-    pub format: OutputFormat,
+    /// Output format (json or table) [default: json, or `default_format` from config]
+    #[arg(long, global = true, env = "INTELLIFLO_FORMAT")]
+    pub format: Option<OutputFormat>,
 
     /// Configuration profile to use
     #[arg(long, global = true, env = "INTELLIFLO_PROFILE")]
     pub profile: Option<String>,
 
     /// API region (uk or us)
-    #[arg(long, global = true, env = "INTELLIFLO_REGION")]
+    #[arg(
+        long,
+        global = true,
+        env = "INTELLIFLO_REGION",
+        ignore_case = true,
+        value_parser = ["uk", "gb", "us"]
+    )]
     pub region: Option<String>,
 
-    /// Enable verbose output
+    /// Enable verbose (debug) logging on stderr; secrets are never logged
     #[arg(short, long, global = true)]
     pub verbose: bool,
+
+    /// Print the request a mutating command would send (secrets redacted) instead of sending it
+    #[arg(long, global = true, env = "INTELLIFLO_DRY_RUN")]
+    pub dry_run: bool,
+
+    /// Request timeout in seconds
+    #[arg(long, global = true, env = "INTELLIFLO_TIMEOUT", default_value_t = 30, value_parser = clap::value_parser!(u64).range(1..))]
+    pub timeout: u64,
+
+    /// Retries for transient failures (429, 502/503/504, connection errors); 0 disables
+    #[arg(
+        long,
+        global = true,
+        env = "INTELLIFLO_MAX_RETRIES",
+        default_value_t = 3
+    )]
+    pub max_retries: u32,
 }
 
 #[derive(Subcommand)]
@@ -77,6 +100,12 @@ pub enum Commands {
 
     /// Manage CLI configuration
     Config(ConfigCommand),
+
+    /// Generate a shell completion script (bash, zsh, fish, elvish, powershell)
+    Completions {
+        /// Target shell
+        shell: clap_complete::Shell,
+    },
 }
 
 // ============================================================================
@@ -90,8 +119,8 @@ pub struct ListOptions {
     #[arg(long, short)]
     pub filter: Option<String>,
 
-    /// Number of results to return (max 100)
-    #[arg(long, default_value = "25")]
+    /// Number of results per page (max 100)
+    #[arg(long, default_value = "25", value_parser = clap::value_parser!(u32).range(1..=100))]
     pub top: u32,
 
     /// Number of results to skip (for pagination)
@@ -101,6 +130,14 @@ pub struct ListOptions {
     /// Order by field (e.g., "id desc", "createdAt asc")
     #[arg(long)]
     pub order_by: Option<String>,
+
+    /// Fetch every page (pages of --top items, starting at --skip)
+    #[arg(long, conflicts_with = "limit")]
+    pub all: bool,
+
+    /// Fetch pages until this many items have been returned
+    #[arg(long, value_parser = clap::value_parser!(u32).range(1..))]
+    pub limit: Option<u32>,
 }
 
 /// Options for creating/updating with data
@@ -1058,10 +1095,83 @@ pub enum AuthAction {
         profile: Option<String>,
     },
 
-    /// Check authentication status
+    /// Check authentication status (environment variables and/or a profile)
     Status {
         /// Profile name (uses default if not specified)
         #[arg(long)]
         profile: Option<String>,
+
+        /// Also request an access token to verify the credentials (network call)
+        #[arg(long)]
+        check: bool,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clap::CommandFactory;
+
+    #[test]
+    fn cli_definition_is_valid() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn list_options_parse() {
+        let cli = Cli::try_parse_from([
+            "intelliflo",
+            "clients",
+            "list",
+            "--top",
+            "50",
+            "--skip",
+            "10",
+            "--all",
+            "-f",
+            "x eq 1",
+        ])
+        .unwrap();
+        let Commands::Clients(ClientsCommand {
+            action: ClientsAction::List(opts),
+        }) = cli.command
+        else {
+            panic!("wrong command");
+        };
+        assert_eq!((opts.top, opts.skip, opts.all), (50, 10, true));
+        assert_eq!(opts.filter.as_deref(), Some("x eq 1"));
+    }
+
+    #[test]
+    fn invalid_values_are_usage_errors() {
+        for args in [
+            vec!["intelliflo", "clients", "list", "--top", "0"],
+            vec!["intelliflo", "clients", "list", "--top", "101"],
+            vec!["intelliflo", "clients", "list", "--all", "--limit", "5"],
+            vec!["intelliflo", "--region", "eu", "clients", "list"],
+            vec!["intelliflo", "clients", "get", "abc"],
+        ] {
+            assert!(Cli::try_parse_from(&args).is_err(), "{args:?} should fail");
+        }
+    }
+
+    #[test]
+    fn global_flags_parse_anywhere() {
+        let cli = Cli::try_parse_from([
+            "intelliflo",
+            "clients",
+            "delete",
+            "1",
+            "--dry-run",
+            "--region",
+            "US",
+            "--format",
+            "table",
+        ])
+        .unwrap();
+        assert!(cli.dry_run);
+        // Case-insensitive; main() lowercases before use.
+        assert!(cli.region.unwrap().eq_ignore_ascii_case("us"));
+        assert!(matches!(cli.format, Some(OutputFormat::Table)));
+    }
 }

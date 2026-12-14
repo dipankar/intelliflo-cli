@@ -36,3 +36,6 @@ tracing = { workspace = true }
 
 # Local crates
 intelliflo-config = { workspace = true }
+
+[dev-dependencies]
+wiremock = "0.6"

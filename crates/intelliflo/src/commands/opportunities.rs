@@ -1,11 +1,11 @@
 //! Opportunities command handler
 
 use crate::cli::{OpportunitiesAction, OpportunitiesCommand};
+use crate::commands::fetch_list;
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(
     cmd: OpportunitiesCommand,
@@ -14,34 +14,24 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         OpportunitiesAction::ListClient { client_id, options } => {
-            let params = ListParams::new().top(options.top).skip(options.skip);
-            let params = if let Some(f) = options.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-
-            let result = ctx
-                .client
-                .opportunities()
-                .list_for_client(client_id, params)
-                .await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&options, |params| async move {
+                ctx.client
+                    .opportunities()
+                    .list_for_client(client_id, params)
+                    .await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         OpportunitiesAction::ListLead { lead_id, options } => {
-            let params = ListParams::new().top(options.top).skip(options.skip);
-            let params = if let Some(f) = options.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-
-            let result = ctx
-                .client
-                .opportunities()
-                .list_for_lead(lead_id, params)
-                .await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&options, |params| async move {
+                ctx.client
+                    .opportunities()
+                    .list_for_lead(lead_id, params)
+                    .await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         OpportunitiesAction::GetClient {
             client_id,

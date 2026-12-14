@@ -14,6 +14,7 @@ path = "src/main.rs"
 [dependencies]
 # CLI framework
 clap = { workspace = true }
+clap_complete = "4"
 
 # Async runtime
 tokio = { workspace = true }
@@ -42,3 +43,5 @@ intelliflo-config = { workspace = true }
 assert_cmd = "2"
 predicates = "3"
 tempfile = "3"
+wiremock = "0.6"
+serde_json = { workspace = true }

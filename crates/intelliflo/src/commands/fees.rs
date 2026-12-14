@@ -1,24 +1,20 @@
 //! Fees command handler
 
 use crate::cli::{FeesAction, FeesCommand};
+use crate::commands::fetch_list;
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(cmd: FeesCommand, ctx: &Context, output: &dyn Output) -> Result<(), CliError> {
     match cmd.action {
         FeesAction::ListClient { client_id, options } => {
-            let params = ListParams::new().top(options.top).skip(options.skip);
-            let params = if let Some(f) = options.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-
-            let result = ctx.client.fees().list_for_client(client_id, params).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&options, |params| async move {
+                ctx.client.fees().list_for_client(client_id, params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         FeesAction::GetClient { client_id, fee_id } => {
             let fee = ctx.client.fees().get_for_client(client_id, fee_id).await?;

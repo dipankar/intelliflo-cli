@@ -1,11 +1,11 @@
 //! Assets command handler
 
 use crate::cli::{AssetsAction, AssetsCommand};
+use crate::commands::fetch_list;
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(
     cmd: AssetsCommand,
@@ -14,20 +14,11 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         AssetsAction::List { client_id, options } => {
-            let params = ListParams::new().top(options.top).skip(options.skip);
-            let params = if let Some(f) = options.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-            let params = if let Some(o) = options.order_by {
-                params.order_by(o)
-            } else {
-                params
-            };
-
-            let result = ctx.client.assets().list(client_id, params).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&options, |params| async move {
+                ctx.client.assets().list(client_id, params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         AssetsAction::Get {
             client_id,

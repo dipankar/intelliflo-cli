@@ -1,10 +1,10 @@
 //! Advisers command handler
 
 use crate::cli::{AdvisersAction, AdvisersCommand};
+use crate::commands::fetch_list;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(
     cmd: AdvisersCommand,
@@ -13,20 +13,11 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         AdvisersAction::List(opts) => {
-            let params = ListParams::new().top(opts.top).skip(opts.skip);
-            let params = if let Some(f) = opts.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-            let params = if let Some(o) = opts.order_by {
-                params.order_by(o)
-            } else {
-                params
-            };
-
-            let result = ctx.client.advisers().list(params).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&opts, |params| async move {
+                ctx.client.advisers().list(params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         AdvisersAction::Get { id } => {
             let adviser = ctx.client.advisers().get(id).await?;

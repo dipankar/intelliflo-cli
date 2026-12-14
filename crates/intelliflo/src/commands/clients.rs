@@ -1,11 +1,11 @@
 //! Clients command handler
 
 use crate::cli::{ClientSubResourceAction, ClientsAction, ClientsCommand};
+use crate::commands::fetch_list;
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
-use intelliflo_api::pagination::ListParams;
 
 pub async fn execute(
     cmd: ClientsCommand,
@@ -14,20 +14,11 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         ClientsAction::List(opts) => {
-            let params = ListParams::new().top(opts.top).skip(opts.skip);
-            let params = if let Some(f) = opts.filter {
-                params.filter(f)
-            } else {
-                params
-            };
-            let params = if let Some(o) = opts.order_by {
-                params.order_by(o)
-            } else {
-                params
-            };
-
-            let result = ctx.client.clients().list(params).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            let page = fetch_list(&opts, |params| async move {
+                ctx.client.clients().list(params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         ClientsAction::Get { id } => {
             let client = ctx.client.clients().get(id).await?;
