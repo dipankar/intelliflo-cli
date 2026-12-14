@@ -74,6 +74,6 @@ fi
 ### Check Tenant in Scripts
 
 ```bash
-TENANT_ID=$(intelliflo tenants current | jq -r '.id')
+TENANT_ID=$(intelliflo tenants current | jq -r '.data.id')
 echo "Connected to tenant: $TENANT_ID"
 ```

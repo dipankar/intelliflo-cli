@@ -20,45 +20,57 @@ intelliflo clients list --skip 25
 intelliflo clients list --top 25 --skip 25
 ```
 
+`--top` must be between 1 and 100.
+
+### Fetching Several Pages
+
+```bash
+# Every page (requests of --top items until the last page)
+intelliflo clients list --all --top 100
+
+# At most 250 items, fetched in pages of 100
+intelliflo clients list --limit 250 --top 100
+
+# Combine with filters and a starting offset
+intelliflo clients list --filter "status eq 'Active'" --skip 100 --all
+```
+
+`--all` and `--limit` request pages at increasing `$skip` offsets and stop on a short or empty page, when the total reported by the API is reached, or when the limit is reached. The combined items are printed as one list. `--all` and `--limit` cannot be used together.
+
 ### Response Format
 
 ```json
 {
-  "items": [...],
-  "count": 150,
-  "hasMore": true
+  "success": true,
+  "data": [...],
+  "count": 25,
+  "has_more": true,
+  "total_count": 150,
+  "next_skip": 25
 }
 ```
 
 | Field | Description |
 |-------|-------------|
-| `items` | Array of results |
-| `count` | Total number of matching items |
-| `hasMore` | Whether more items exist |
+| `data` | Array of results |
+| `count` | Number of items in `data` |
+| `has_more` | Whether more items exist |
+| `total_count` | Total matching items (only when the API reports it) |
+| `next_skip` | `--skip` for the next page (only when `has_more` is true) |
 
-### Pagination Example
+### Manual Pagination Example
 
 ```bash
 #!/bin/bash
-# Paginate through all clients
+# Paginate through all clients one page at a time
 
 skip=0
-top=100
-
 while true; do
-  result=$(intelliflo clients list --top $top --skip $skip)
-  items=$(echo "$result" | jq '.items')
+  result=$(intelliflo clients list --top 100 --skip "$skip") || exit $?
+  echo "$result" | jq -r '.data[].id'
 
-  # Process items
-  echo "$items" | jq -r '.[].id'
-
-  # Check if more items exist
-  has_more=$(echo "$result" | jq '.hasMore')
-  if [ "$has_more" != "true" ]; then
-    break
-  fi
-
-  skip=$((skip + top))
+  [ "$(echo "$result" | jq '.has_more')" = "true" ] || break
+  skip=$(echo "$result" | jq '.next_skip')
 done
 ```
 
@@ -211,16 +223,16 @@ Combine CLI output with jq for additional filtering:
 
 ```bash
 # Get client IDs only
-intelliflo clients list | jq '.items[].id'
+intelliflo clients list | jq '.data[].id'
 
 # Count results
 intelliflo clients list | jq '.count'
 
 # Filter in jq (for complex conditions)
-intelliflo clients list | jq '.items[] | select(.segment == "Gold")'
+intelliflo clients list | jq '.data[] | select(.segment == "Gold")'
 
 # Transform output
-intelliflo clients list | jq '[.items[] | {id, name: .person.firstName}]'
+intelliflo clients list | jq '[.data[] | {id, name: .person.firstName}]'
 ```
 
 ## Troubleshooting
@@ -228,12 +240,7 @@ intelliflo clients list | jq '[.items[] | {id, name: .person.firstName}]'
 ### Invalid Filter Syntax
 
 ```json
-{
-  "type": "api_error",
-  "message": "Invalid filter expression",
-  "code": "BAD_REQUEST",
-  "status": 400
-}
+{"success":false,"error":{"code":"BAD_REQUEST","message":"Invalid filter expression","type":"api_error","status":400}}
 ```
 
 **Solution**: Check your filter syntax. Common issues:

@@ -127,11 +127,7 @@ export INTELLIFLO_TENANT_ID=12345
 ### Invalid Credentials
 
 ```json
-{
-  "type": "oauth_error",
-  "message": "Token request failed with status 401: invalid_client",
-  "code": "OAUTH_ERROR"
-}
+{"success":false,"error":{"code":"AUTH_FAILED","message":"Token request rejected (400 Bad Request): invalid_client","hint":"Check the client ID, client secret and API key ('intelliflo config auth status --check')","type":"authentication_error","status":401}}
 ```
 
 **Solution**: Verify your client ID and client secret are correct.
@@ -139,12 +135,7 @@ export INTELLIFLO_TENANT_ID=12345
 ### Missing API Key
 
 ```json
-{
-  "type": "api_error",
-  "message": "API key required",
-  "code": "UNAUTHORIZED",
-  "status": 401
-}
+{"success":false,"error":{"code":"AUTH_FAILED","message":"API key required","hint":"Check the client ID, client secret and API key ('intelliflo config auth status --check')","type":"authentication_error","status":401}}
 ```
 
 **Solution**: Ensure you've set the API key with `intelliflo config auth login`.
@@ -167,12 +158,7 @@ intelliflo config auth login \
 ### Region Mismatch
 
 ```json
-{
-  "type": "api_error",
-  "message": "Not found",
-  "code": "NOT_FOUND",
-  "status": 404
-}
+{"success":false,"error":{"code":"NOT_FOUND","message":"tenants not found","type":"not_found","status":404}}
 ```
 
 **Solution**: Ensure you're using the correct region for your credentials. UK credentials won't work on US region and vice versa.
@@ -190,11 +176,7 @@ intelliflo config profile create production \
 ### Network Issues
 
 ```json
-{
-  "type": "oauth_error",
-  "message": "Token request failed: connection refused",
-  "code": "OAUTH_ERROR"
-}
+{"success":false,"error":{"code":"NETWORK_ERROR","message":"error sending request for url (https://identity.gb.intelliflo.net/connect/token)","hint":"Check network connectivity, the region, or raise --timeout","type":"network_error"}}
 ```
 
 **Solution**: Check your network connection and firewall settings. The CLI needs to reach:

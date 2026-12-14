@@ -13,7 +13,13 @@ The Intelliflo CLI reads configuration from environment variables. These take pr
 | `INTELLIFLO_REGION` | API region | `uk` or `us` |
 | `INTELLIFLO_PROFILE` | Profile name | `production` |
 | `INTELLIFLO_FORMAT` | Output format | `json` or `table` |
-| `INTELLIFLO_AUTH_URL` | Custom auth URL | `https://...` |
+| `INTELLIFLO_AUTH_URL` | Custom identity server URL | `https://...` |
+| `INTELLIFLO_API_URL` | Custom API base URL | `https://.../v2` |
+| `INTELLIFLO_DRY_RUN` | Same as `--dry-run` | `true` |
+| `INTELLIFLO_TIMEOUT` | Request timeout in seconds (default 30) | `60` |
+| `INTELLIFLO_MAX_RETRIES` | Retries for transient failures (default 3) | `0` |
+
+`INTELLIFLO_CLIENT_ID`, `INTELLIFLO_CLIENT_SECRET` and `INTELLIFLO_API_KEY` together are enough to run commands: no profile or config file is needed. Empty values are treated as unset.
 
 ## Authentication Variables
 
@@ -96,7 +102,17 @@ Custom authentication URL (advanced usage).
 export INTELLIFLO_AUTH_URL="https://custom-identity.example.com"
 ```
 
-This overrides the default identity server URL for the region.
+This overrides the default identity server URL for the region (including `--region`).
+
+### INTELLIFLO_API_URL
+
+Custom API base URL (advanced usage, e.g. a sandbox or a mock server in tests).
+
+```bash
+export INTELLIFLO_API_URL="https://api.example.com/v2"
+```
+
+This overrides the region's API URL and any `api_url` in the profile.
 
 ## Precedence
 
@@ -195,7 +211,10 @@ Check which values are being used:
 # Show environment variables (mask secrets)
 env | grep INTELLIFLO | sed 's/\(SECRET\|KEY\)=.*/\1=***/'
 
-# Verbose mode shows configuration
+# Show the resolved profile, credential source and URLs (no secrets)
+intelliflo config auth status
+
+# Verbose mode logs requests, retries and responses to stderr (secrets are not logged)
 intelliflo tenants current --verbose
 ```
 

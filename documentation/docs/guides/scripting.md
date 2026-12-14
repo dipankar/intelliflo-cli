@@ -10,10 +10,10 @@ All commands output JSON by default, making them easy to parse:
 
 ```bash
 # Get a value with jq
-intelliflo clients get 12345 | jq '.person.firstName'
+intelliflo clients get 12345 | jq '.data.person.firstName'
 
 # Get multiple values
-intelliflo clients get 12345 | jq '{id, name: .person.firstName}'
+intelliflo clients get 12345 | jq '.data | {id, name: .person.firstName}'
 ```
 
 ### Exit Codes
@@ -48,10 +48,10 @@ export INTELLIFLO_REGION="uk"
 # Process all Gold clients
 
 intelliflo clients list --filter "segment eq 'Gold'" --top 100 | \
-  jq -r '.items[].id' | \
+  jq -r '.data[].id' | \
   while read -r client_id; do
     echo "Processing client: $client_id"
-    intelliflo clients get "$client_id" | jq '.person'
+    intelliflo clients get "$client_id" | jq '.data.person'
   done
 ```
 
@@ -68,10 +68,10 @@ while true; do
   result=$(intelliflo clients list --top $top --skip $skip)
 
   # Process current page
-  echo "$result" | jq -r '.items[].id'
+  echo "$result" | jq -r '.data[].id'
 
   # Check for more
-  has_more=$(echo "$result" | jq -r '.hasMore')
+  has_more=$(echo "$result" | jq -r '.has_more')
   if [ "$has_more" != "true" ]; then
     break
   fi
@@ -108,8 +108,8 @@ done < clients.csv
 
 echo "id,firstName,lastName,segment" > clients.csv
 
-intelliflo clients list --top 1000 | \
-  jq -r '.items[] | [.id, .person.firstName, .person.lastName, .segment] | @csv' \
+intelliflo clients list --all | \
+  jq -r '.data[] | [.id, .person.firstName, .person.lastName, .segment] | @csv' \
   >> clients.csv
 ```
 
@@ -134,7 +134,7 @@ done
 # Archive inactive clients
 
 intelliflo clients list --filter "status eq 'Inactive'" --top 100 | \
-  jq -r '.items[].id' | \
+  jq -r '.data[].id' | \
   while read -r client_id; do
     # Check if client has plans
     plans=$(intelliflo plans list "$client_id" | jq '.count')
@@ -156,20 +156,16 @@ intelliflo clients list --filter "status eq 'Inactive'" --top 100 | \
 #!/bin/bash
 # Create client with error handling
 
-result=$(intelliflo clients create --data '{
+if ! result=$(intelliflo clients create --data '{
   "person": {"firstName": "John", "lastName": "Smith"}
-}')
-
-# Check if error
-if echo "$result" | jq -e '.type' > /dev/null 2>&1; then
-  error_type=$(echo "$result" | jq -r '.type')
-  error_msg=$(echo "$result" | jq -r '.message')
-  echo "Error: $error_type - $error_msg" >&2
-  exit 1
+}' 2> /tmp/error.json); then
+  code=$?
+  echo "Error ($code): $(jq -r '.error.code + ": " + .error.message' /tmp/error.json)" >&2
+  exit $code
 fi
 
 # Success - get the ID
-client_id=$(echo "$result" | jq -r '.id')
+client_id=$(echo "$result" | jq -r '.data.id')
 echo "Created client: $client_id"
 ```
 
@@ -177,37 +173,26 @@ echo "Created client: $client_id"
 
 ```bash
 #!/bin/bash
-# Retry with exponential backoff
-
-max_retries=3
-retry_delay=1
+# The CLI retries 429/502/503/504 and connection errors itself
+# (--max-retries, default 3). Exit 5 (rate limited) or 6 (network) means
+# those retries were exhausted; wait longer and try again.
 
 run_with_retry() {
-  local cmd="$1"
   local attempt=1
-
-  while [ $attempt -le $max_retries ]; do
-    result=$(eval "$cmd")
-
-    # Check for server errors (status >= 500)
-    status=$(echo "$result" | jq -r '.status // 0')
-
-    if [ "$status" -lt 500 ]; then
-      echo "$result"
-      return 0
+  while [ $attempt -le 3 ]; do
+    intelliflo "$@" && return 0
+    code=$?
+    if [ $code -ne 5 ] && [ $code -ne 6 ]; then
+      return $code
     fi
-
-    echo "Attempt $attempt failed, retrying in ${retry_delay}s..." >&2
-    sleep $retry_delay
-    retry_delay=$((retry_delay * 2))
+    echo "Attempt $attempt failed (exit $code), waiting..." >&2
+    sleep $((attempt * 30))
     attempt=$((attempt + 1))
   done
-
-  echo "Max retries exceeded" >&2
-  return 1
+  return $code
 }
 
-run_with_retry "intelliflo tenants current"
+run_with_retry clients list --all
 ```
 
 ## Data Transformation
@@ -216,7 +201,7 @@ run_with_retry "intelliflo tenants current"
 
 ```bash
 # Convert to different format
-intelliflo clients list | jq '[.items[] | {
+intelliflo clients list | jq '[.data[] | {
   id,
   fullName: "\(.person.firstName) \(.person.lastName)",
   segment
@@ -227,8 +212,8 @@ intelliflo clients list | jq '[.items[] | {
 
 ```bash
 # Count by segment
-intelliflo clients list --top 1000 | \
-  jq '.items | group_by(.segment) | map({segment: .[0].segment, count: length})'
+intelliflo clients list --all | \
+  jq '.data | group_by(.segment) | map({segment: .[0].segment, count: length})'
 ```
 
 ### Join Data
@@ -237,10 +222,10 @@ intelliflo clients list --top 1000 | \
 #!/bin/bash
 # Get clients with their plans
 
-intelliflo clients list --top 10 | jq -r '.items[].id' | \
+intelliflo clients list --top 10 | jq -r '.data[].id' | \
   while read -r client_id; do
     client=$(intelliflo clients get "$client_id")
-    plans=$(intelliflo plans list "$client_id" | jq '.items')
+    plans=$(intelliflo plans list "$client_id" | jq '.data')
 
     echo "$client" | jq --argjson plans "$plans" '. + {plans: $plans}'
   done | jq -s '.'
@@ -255,7 +240,7 @@ intelliflo clients list --top 10 | jq -r '.items[].id' | \
 # Process clients in parallel
 
 # Get client IDs
-intelliflo clients list --top 100 | jq -r '.items[].id' > /tmp/client_ids.txt
+intelliflo clients list --top 100 | jq -r '.data[].id' > /tmp/client_ids.txt
 
 # Process in parallel (4 jobs)
 cat /tmp/client_ids.txt | parallel -j4 '
@@ -280,7 +265,7 @@ pid2=$!
 wait $pid1 $pid2
 
 # Combine results
-jq -s '.[0].items + .[1].items' /tmp/gold.json /tmp/platinum.json
+jq -s '.[0].data + .[1].data' /tmp/gold.json /tmp/platinum.json
 ```
 
 ## CI/CD Integration
@@ -310,7 +295,7 @@ jobs:
           INTELLIFLO_API_KEY: ${{ secrets.INTELLIFLO_API_KEY }}
           INTELLIFLO_REGION: uk
         run: |
-          intelliflo clients list --top 1000 > clients.json
+          intelliflo clients list --all > clients.json
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v3
@@ -354,7 +339,7 @@ ifl-search() {
 }
 
 ifl-export() {
-  intelliflo clients list --top 1000 | jq -r '.items[] | [.id, .person.firstName, .person.lastName] | @csv'
+  intelliflo clients list --all | jq -r '.data[] | [.id, .person.firstName, .person.lastName] | @csv'
 }
 ```
 

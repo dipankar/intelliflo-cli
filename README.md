@@ -14,8 +14,10 @@ A command-line interface for the Intelliflo Platform API (the UK financial-advis
 - **14 command groups** - `advisers`, `assets`, `clients`, `config`, `documents`, `fees`, `funds`, `leads`, `opportunities`, `plans`, `quotes`, `servicecases`, `tenants`, `webhooks` (see [API coverage](documentation/docs/reference/api-coverage.md) for the endpoints wrapped)
 - **Profiles** - multiple named profiles for different environments and tenants
 - **OAuth2 client credentials** - automatic token refresh; credentials file written with `0600` permissions on Unix
-- **OData filtering** - `--filter`, `--order-by`, `--top`, `--skip` on list commands
-- **Output formats** - JSON (default) or human-readable tables
+- **OData filtering and paging** - `--filter`, `--order-by`, `--top`, `--skip`, plus `--all` / `--limit` to follow pages
+- **Resilient HTTP** - timeouts, and retries with backoff on 429/502/503/504 and connection errors (honouring `Retry-After`; POST/PATCH are not retried after the server may have acted)
+- **Safe previews** - `--dry-run` prints the request a create/update/delete would send, with secrets redacted
+- **Output formats** - JSON (default) or human-readable tables; shell completions via `intelliflo completions <shell>`
 
 ## Quick Start
 
@@ -96,7 +98,10 @@ Use `intelliflo <command> --help` for detailed usage of each command.
 | `--format` | `INTELLIFLO_FORMAT` | Output format: `json` (default) or `table` |
 | `--profile` | `INTELLIFLO_PROFILE` | Configuration profile to use |
 | `--region` | `INTELLIFLO_REGION` | API region: `uk` or `us` |
-| `--verbose` | - | Enable verbose output |
+| `--dry-run` | `INTELLIFLO_DRY_RUN` | Show mutating requests instead of sending them |
+| `--timeout` | `INTELLIFLO_TIMEOUT` | Request timeout in seconds (default 30) |
+| `--max-retries` | `INTELLIFLO_MAX_RETRIES` | Retries for transient failures (default 3) |
+| `--verbose` | - | Debug logging on stderr (secrets are not logged) |
 
 ## Environment Variables
 
@@ -110,6 +115,9 @@ Use `intelliflo <command> --help` for detailed usage of each command.
 | `INTELLIFLO_PROFILE` | Default profile name |
 | `INTELLIFLO_FORMAT` | Default output format |
 | `INTELLIFLO_AUTH_URL` | Custom auth URL (advanced) |
+| `INTELLIFLO_API_URL` | Custom API base URL (advanced) |
+
+The three credential variables alone are enough to run commands; no profile is required. Check what will be used with `intelliflo config auth status` (add `--check` to request a token).
 
 ## AI Agent Integration
 
@@ -117,14 +125,20 @@ The CLI is designed to be called by AI agents and automation tools:
 
 ```bash
 # JSON output is machine-readable
-intelliflo clients get 12345 | jq '.person.firstName'
+intelliflo clients get 12345 | jq '.data.person.firstName'
 
-# Check if resource exists (returns {"exists": true/false})
+# Check if resource exists (returns {"success": true, "exists": true/false})
 intelliflo clients exists 12345
 
-# Structured error responses
+# Fetch every page of a list
+intelliflo clients list --all --top 100
+
+# Errors: one JSON line on stderr, plus a distinct exit code (here 4)
 intelliflo clients get 99999999
-# {"type":"api_error","message":"Not found","code":"NOT_FOUND","status":404}
+# {"success":false,"error":{"code":"NOT_FOUND","message":"clients with id 99999999 not found","hint":"...","type":"not_found","status":404}}
+
+# Preview a write without sending it
+intelliflo clients delete 12345 --dry-run
 
 # Create from JSON data
 intelliflo clients create --data '{"person":{"firstName":"John","lastName":"Doe"}}'
@@ -140,13 +154,15 @@ echo '{"person":{"firstName":"Jane"}}' | intelliflo clients create --stdin
 
 | Code | Description |
 |------|-------------|
-| 0 | Success |
-| 1 | API error (check JSON output for details) |
-| 2 | Configuration error |
-| 3 | Invalid input |
-| 4 | IO error |
-| 5 | JSON parsing error |
-| 6 | Output error |
+| 0 | Success (including `--dry-run`) |
+| 1 | General or API error (400, 409, 422, 500) |
+| 2 | Usage error: invalid arguments or input JSON |
+| 3 | Auth or configuration error (401/403, missing or rejected credentials) |
+| 4 | Not found (404) |
+| 5 | Rate limited (429, after retries) |
+| 6 | Network error or timeout (including 502/503/504 after retries) |
+
+Error codes and fields are listed in [exit-codes.md](documentation/docs/reference/exit-codes.md).
 
 ## Examples
 

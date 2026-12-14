@@ -188,36 +188,52 @@ intelliflo config auth logout --profile staging
 intelliflo config auth status [OPTIONS]
 ```
 
-Checks authentication status.
+Shows whether credentials are configured (from `INTELLIFLO_*` environment variables, a profile, or both) and which URLs will be used. Secrets are never printed. With `--check` it also requests an access token, so it verifies the credentials against the identity server.
 
 #### Options
 
 | Option | Description |
 |--------|-------------|
 | `--profile <NAME>` | Profile name (uses default if not specified) |
+| `--check` | Request a token to verify the credentials (network call; fails with exit code 3 if rejected) |
 
 #### Example
 
 ```bash
-intelliflo config auth status
+intelliflo config auth status --check
 ```
 
-Output (authenticated):
+Output (configured):
 ```json
 {
-  "profile": "production",
-  "authenticated": true,
-  "region": "uk",
-  "api_url": "https://api.gb.intelliflo.net/v2"
+  "success": true,
+  "data": {
+    "profile": "production",
+    "configured": true,
+    "authenticated": true,
+    "credential_source": "profile",
+    "client_id": "your-client-id",
+    "tenant_id": null,
+    "region": "uk",
+    "api_url": "https://api.gb.intelliflo.net/v2",
+    "auth_url": "https://identity.gb.intelliflo.net",
+    "token_check": "ok"
+  }
 }
 ```
 
-Output (not authenticated):
+`authenticated` means credentials are present; `token_check` is `"ok"` only when `--check` succeeded (otherwise `"skipped"`).
+
+Output (not configured, without `--check`; exit code 0):
 ```json
 {
-  "profile": "production",
-  "authenticated": false,
-  "error": "No credentials found"
+  "success": true,
+  "data": {
+    "profile": null,
+    "configured": false,
+    "authenticated": false,
+    "error": {"code": "AUTH_NOT_CONFIGURED", "message": "No profile specified and no default profile configured", "hint": "...", "type": "configuration_error"}
+  }
 }
 ```
 

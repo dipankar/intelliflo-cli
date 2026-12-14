@@ -8,12 +8,19 @@ All commands support these global options:
 
 | Option | Environment Variable | Description |
 |--------|---------------------|-------------|
-| `--format <FORMAT>` | `INTELLIFLO_FORMAT` | Output format: `json` (default) or `table` |
+| `--format <FORMAT>` | `INTELLIFLO_FORMAT` | Output format: `json` (default, or `default_format` from config) or `table` |
 | `--profile <PROFILE>` | `INTELLIFLO_PROFILE` | Configuration profile to use |
-| `--region <REGION>` | `INTELLIFLO_REGION` | API region: `uk` or `us` |
-| `--verbose` | - | Enable verbose/debug output |
+| `--region <REGION>` | `INTELLIFLO_REGION` | API region: `uk` (or `gb`) or `us`; other values are rejected |
+| `--dry-run` | `INTELLIFLO_DRY_RUN` | Print the request a create/update/delete would send (secrets redacted) instead of sending it |
+| `--timeout <SECS>` | `INTELLIFLO_TIMEOUT` | Request timeout in seconds (default 30) |
+| `--max-retries <N>` | `INTELLIFLO_MAX_RETRIES` | Retries for 429, 502/503/504 and connection errors (default 3; 0 disables) |
+| `-v`, `--verbose` | - | Debug logging on stderr (secrets are not logged) |
 | `--help` | - | Show help information |
 | `--version` | - | Show version information |
+
+List commands also accept `--filter`, `--order-by`, `--top` (1-100), `--skip`, `--all` and `--limit`; see [Pagination & Filtering](../guides/pagination-filtering.md).
+
+Shell completions: `intelliflo completions <bash|zsh|fish|elvish|powershell>`.
 
 ## Commands
 

@@ -182,6 +182,7 @@ Create `crates/intelliflo/src/commands/myresource.rs`:
 
 ```rust
 use crate::cli::{MyResourceAction, MyResourceCommand};
+use crate::commands::fetch_list;
 use crate::context::Context;
 use crate::error::CliError;
 use crate::output::{Output, OutputExt};
@@ -193,8 +194,12 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         MyResourceAction::List(opts) => {
-            let result = ctx.client.my_resource().list(opts).await?;
-            output.print_data_list(&result.items, result.count, result.has_more())?;
+            // fetch_list applies --filter/--order-by/--top/--skip/--all/--limit
+            let page = fetch_list(&opts, |params| async move {
+                ctx.client.my_resource().list(params).await
+            })
+            .await?;
+            output.print_list(&serde_json::Value::Array(page.items), &page.meta)?;
         }
         MyResourceAction::Get { id } => {
             let resource = ctx.client.my_resource().get(id).await?;

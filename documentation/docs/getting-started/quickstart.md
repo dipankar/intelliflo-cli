@@ -252,13 +252,13 @@ The JSON output works well with `jq`:
 
 ```bash
 # Get client names
-intelliflo clients list | jq '.items[].person.firstName'
+intelliflo clients list | jq '.data[].person.firstName'
 
 # Count clients
 intelliflo clients list | jq '.count'
 
 # Filter in jq
-intelliflo clients list | jq '.items[] | select(.segment == "Gold")'
+intelliflo clients list | jq '.data[] | select(.segment == "Gold")'
 ```
 
 ## Error Handling
@@ -271,12 +271,7 @@ intelliflo clients get 99999999
 
 Output:
 ```json
-{
-  "type": "api_error",
-  "message": "Not found",
-  "code": "NOT_FOUND",
-  "status": 404
-}
+{"success":false,"error":{"code":"NOT_FOUND","message":"clients with id 99999999 not found","hint":"Check the ID(s) and that they belong to this tenant","type":"not_found","status":404}}
 ```
 
 Check exit codes in scripts:

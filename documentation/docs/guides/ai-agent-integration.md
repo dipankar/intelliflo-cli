@@ -6,10 +6,12 @@ The Intelliflo CLI is designed for integration with AI agents and LLM-based auto
 
 The CLI is built with AI agents in mind:
 
-1. **JSON-First Output**: All output is structured JSON by default
-2. **Structured Errors**: Errors include type, message, and code
-3. **Predictable Exit Codes**: Non-zero codes indicate specific error types
-4. **Comprehensive Help**: Every command has detailed `--help` output
+1. **JSON-First Output**: Results are JSON on stdout by default; logs and errors go to stderr
+2. **Structured Errors**: One line of JSON on stderr with `code`, `message` and, where useful, `hint`
+3. **Predictable Exit Codes**: Each failure class has its own exit code (see below)
+4. **Built-in Retries**: 429 and transient 5xx/network failures are retried with backoff before an error is reported
+5. **Safe Previews**: `--dry-run` shows the request a mutating command would send, without sending it
+6. **Comprehensive Help**: Every command has detailed `--help` output
 
 ## Output Format
 
@@ -17,12 +19,11 @@ The CLI is built with AI agents in mind:
 
 ```json
 {
-  "id": 12345,
-  "person": {
-    "firstName": "John",
-    "lastName": "Smith"
-  },
-  "segment": "Gold"
+  "success": true,
+  "data": {
+    "id": 12345,
+    "person": { "firstName": "John", "lastName": "Smith" }
+  }
 }
 ```
 
@@ -30,27 +31,27 @@ The CLI is built with AI agents in mind:
 
 ```json
 {
-  "items": [...],
-  "count": 150,
-  "hasMore": true
+  "success": true,
+  "data": [...],
+  "count": 25,
+  "has_more": true,
+  "total_count": 150,
+  "next_skip": 25
 }
 ```
 
-### Error Response
+Use `--all` (every page) or `--limit N` (first N items) instead of paging manually.
+
+### Error Response (stderr)
 
 ```json
-{
-  "type": "api_error",
-  "message": "Not found",
-  "code": "NOT_FOUND",
-  "status": 404
-}
+{"success":false,"error":{"code":"NOT_FOUND","message":"clients with id 99999999 not found","hint":"Check the ID(s) and that they belong to this tenant","type":"not_found","status":404}}
 ```
 
 ### Exists Check
 
 ```json
-{"exists": true}
+{"success": true, "exists": true}
 ```
 
 ## Exit Codes
@@ -58,12 +59,14 @@ The CLI is built with AI agents in mind:
 | Code | Description | Action |
 |------|-------------|--------|
 | 0 | Success | Continue workflow |
-| 1 | API error | Check error response for details |
-| 2 | Configuration error | Fix configuration |
-| 3 | Invalid input | Fix command arguments |
-| 4 | IO error | Check file permissions/paths |
-| 5 | JSON parsing error | Fix JSON input |
-| 6 | Output error | Check output handling |
+| 1 | General / API error | Read `error.message` (and `validation_errors` for 422) |
+| 2 | Usage error | Fix arguments or input JSON |
+| 3 | Auth / config error | Fix credentials; see `error.hint` |
+| 4 | Not found | The ID does not exist for this tenant |
+| 5 | Rate limited | Wait `error.retry_after_secs`, then retry |
+| 6 | Network / timeout | Retry later or raise `--timeout` |
+
+See [Exit Codes](../reference/exit-codes.md) for every error code.
 
 ## Tool Schema for LLMs
 
@@ -131,14 +134,17 @@ data = {
         "lastName": "Smith"
     }
 }
-result = run(f"intelliflo clients create --data '{json.dumps(data)}'")
+proc = subprocess.run(
+    ["intelliflo", "clients", "create", "--data", json.dumps(data)],
+    capture_output=True, text=True,
+)
 
-# Check for errors
-output = json.loads(result)
-if "type" in output and output["type"] == "api_error":
-    handle_error(output)
+# Check for errors: non-zero exit code, error JSON on stderr
+if proc.returncode != 0:
+    error = json.loads(proc.stderr.strip().splitlines()[-1])["error"]
+    handle_error(error["code"], error["message"], error.get("hint"))
 else:
-    new_client_id = output["id"]
+    new_client_id = json.loads(proc.stdout)["data"]["id"]
 ```
 
 ### Batch Operations
@@ -146,7 +152,7 @@ else:
 ```python
 # Process multiple clients
 clients_result = run("intelliflo clients list --top 100")
-clients = json.loads(clients_result)["items"]
+clients = json.loads(clients_result)["data"]
 
 for client in clients:
     # Update each client
@@ -264,27 +270,22 @@ def call_intelliflo(command: str, options: dict = None) -> dict:
 
 ### Retry Logic
 
+The CLI already retries 429 (honouring `Retry-After`), 502/503/504, timeouts and connection failures with exponential backoff (`--max-retries`, default 3). Exit code 5 or 6 means those retries were exhausted; an agent can wait and try again later:
+
 ```python
+import json
+import subprocess
 import time
 
-def run_with_retry(command: str, max_retries: int = 3) -> dict:
-    for attempt in range(max_retries):
-        result = run(command)
-        output = json.loads(result)
-
-        # Check for retryable errors
-        if "type" in output:
-            if output.get("status") == 429:  # Rate limited
-                time.sleep(2 ** attempt)
-                continue
-            if output.get("status") >= 500:  # Server error
-                time.sleep(1)
-                continue
-            raise Exception(f"API error: {output}")
-
-        return output
-
-    raise Exception("Max retries exceeded")
+def run_cli(args: list[str]) -> dict:
+    proc = subprocess.run(["intelliflo", *args], capture_output=True, text=True)
+    if proc.returncode == 0:
+        return json.loads(proc.stdout)
+    error = json.loads(proc.stderr.strip().splitlines()[-1])["error"]
+    if proc.returncode == 5:  # rate limited after retries
+        time.sleep(error.get("retry_after_secs") or 60)
+        return run_cli(args)
+    raise RuntimeError(f"{error['code']}: {error['message']} ({error.get('hint')})")
 ```
 
 ### Graceful Degradation
@@ -322,19 +323,9 @@ Don't assume all data fits in one request:
 
 ```python
 def get_all_clients():
-    all_clients = []
-    skip = 0
-
-    while True:
-        result = run(f"intelliflo clients list --top 100 --skip {skip}")
-        data = json.loads(result)
-        all_clients.extend(data["items"])
-
-        if not data["hasMore"]:
-            break
-        skip += 100
-
-    return all_clients
+    # --all follows every page; use --limit N to cap the number of items
+    result = run("intelliflo clients list --all --top 100")
+    return json.loads(result)["data"]
 ```
 
 ### 3. Validate Input Data
