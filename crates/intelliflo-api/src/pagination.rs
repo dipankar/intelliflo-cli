@@ -89,12 +89,13 @@ pub struct PagedResponse<T> {
     #[serde(default = "Vec::new")]
     pub items: Vec<T>,
 
-    /// Total count (if requested with $count=true)
-    #[serde(rename = "@count")]
+    /// Total count of matching items, when the API reports it
+    #[serde(rename = "@count", alias = "count", default)]
     pub count: Option<i64>,
 
-    /// Link to next page
-    #[serde(rename = "@nextLink")]
+    /// Link to next page (`@nextLink`, or `next_href` in Intelliflo's
+    /// HAL-style collections)
+    #[serde(rename = "@nextLink", alias = "next_href", default)]
     pub next_link: Option<String>,
 }
 
@@ -130,10 +131,72 @@ impl<T> From<&PagedResponse<T>> for PaginationMeta {
             count: response.len(),
             total_count: response.count,
             has_more: response.has_more(),
-            next_skip: response.next_link.as_ref().and({
-                // Parse skip from next_link if available
-                None // TODO: Parse actual skip value
-            }),
+            next_skip: response.next_link.as_deref().and_then(skip_from_link),
         }
+    }
+}
+
+/// Extract the `$skip` / `skip` value from a next-page link.
+pub fn skip_from_link(link: &str) -> Option<u32> {
+    let query = link.split_once('?')?.1;
+    query.split('&').find_map(|pair| {
+        let (key, value) = pair.split_once('=')?;
+        let key = urlencoding::decode(key).ok()?;
+        matches!(key.as_ref(), "$skip" | "skip")
+            .then(|| value.parse().ok())
+            .flatten()
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn query_params_include_all_options() {
+        let params = ListParams::new()
+            .filter("a eq 1")
+            .top(500)
+            .skip(10)
+            .order_by("id desc")
+            .to_query_params();
+        assert_eq!(
+            params,
+            vec![
+                ("filter".to_string(), "a eq 1".to_string()),
+                ("$top".to_string(), "100".to_string()),
+                ("$skip".to_string(), "10".to_string()),
+                ("$orderby".to_string(), "id desc".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn paged_response_accepts_both_link_styles() {
+        let odata: PagedResponse<u32> =
+            serde_json::from_str(r#"{"items":[1],"@count":5,"@nextLink":"/x?$skip=1"}"#).unwrap();
+        assert_eq!(odata.count, Some(5));
+        assert!(odata.has_more());
+        assert_eq!(PaginationMeta::from(&odata).next_skip, Some(1));
+
+        let hal: PagedResponse<u32> =
+            serde_json::from_str(r#"{"items":[1,2],"count":9,"next_href":"/x?skip=2&top=2"}"#)
+                .unwrap();
+        assert_eq!(hal.count, Some(9));
+        assert_eq!(PaginationMeta::from(&hal).next_skip, Some(2));
+
+        let bare: PagedResponse<u32> = serde_json::from_str(r#"{"items":[]}"#).unwrap();
+        assert!(!bare.has_more());
+        assert_eq!(bare.count, None);
+    }
+
+    #[test]
+    fn skip_from_link_handles_encoding() {
+        assert_eq!(
+            skip_from_link("https://h/v2/clients?%24skip=50&%24top=25"),
+            Some(50)
+        );
+        assert_eq!(skip_from_link("/clients?top=25"), None);
+        assert_eq!(skip_from_link("/clients"), None);
     }
 }

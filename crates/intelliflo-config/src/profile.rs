@@ -45,7 +45,7 @@ impl Default for Profile {
 }
 
 /// Credentials for API authentication (stored separately for security)
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct ProfileCredentials {
     /// OAuth client secret
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -54,6 +54,17 @@ pub struct ProfileCredentials {
     /// API key
     #[serde(skip_serializing_if = "Option::is_none")]
     pub api_key: Option<String>,
+}
+
+/// Redacts secrets so the struct can be logged safely.
+impl std::fmt::Debug for ProfileCredentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let redact = |v: &Option<String>| v.as_ref().map(|_| "<redacted>");
+        f.debug_struct("ProfileCredentials")
+            .field("client_secret", &redact(&self.client_secret))
+            .field("api_key", &redact(&self.api_key))
+            .finish()
+    }
 }
 
 /// Complete credentials for API authentication
