@@ -86,8 +86,7 @@ impl ApiError {
                     .unwrap_or_else(|| "Invalid credentials".to_string()),
             ),
             403 => ApiError::AuthorizationError(
-                body.message
-                    .unwrap_or_else(|| "Access denied".to_string()),
+                body.message.unwrap_or_else(|| "Access denied".to_string()),
             ),
             404 => ApiError::NotFound {
                 resource_type: "resource".to_string(),

@@ -63,7 +63,10 @@ impl<'a> QuotesEndpoint<'a> {
     ) -> Result<Quote, ApiError> {
         self.client
             .post(
-                &format!("/clients/{}/quotes/{}/status/{}", client_id, quote_id, status),
+                &format!(
+                    "/clients/{}/quotes/{}/status/{}",
+                    client_id, quote_id, status
+                ),
                 &serde_json::json!({}),
             )
             .await

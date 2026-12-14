@@ -32,10 +32,7 @@ impl<'a> ServiceCasesEndpoint<'a> {
     /// Get a service case
     pub async fn get(&self, client_id: i64, case_id: i64) -> Result<ServiceCase, ApiError> {
         self.client
-            .get(&format!(
-                "/clients/{}/servicecases/{}",
-                client_id, case_id
-            ))
+            .get(&format!("/clients/{}/servicecases/{}", client_id, case_id))
             .await
     }
 

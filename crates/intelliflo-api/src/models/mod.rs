@@ -2,32 +2,32 @@
 //!
 //! This module contains all the data structures used by the API.
 
-mod client;
-mod lead;
 mod adviser;
-mod plan;
 mod asset;
-mod fund;
-mod opportunity;
-mod servicecase;
-mod quote;
+mod client;
+mod common;
 mod document;
 mod fee;
-mod common;
-mod webhook;
+mod fund;
+mod lead;
+mod opportunity;
+mod plan;
+mod quote;
+mod servicecase;
 mod tenant;
+mod webhook;
 
-pub use client::*;
-pub use lead::*;
 pub use adviser::*;
-pub use plan::*;
 pub use asset::*;
-pub use fund::*;
-pub use opportunity::*;
-pub use servicecase::*;
-pub use quote::*;
+pub use client::*;
+pub use common::*;
 pub use document::*;
 pub use fee::*;
-pub use common::*;
-pub use webhook::*;
+pub use fund::*;
+pub use lead::*;
+pub use opportunity::*;
+pub use plan::*;
+pub use quote::*;
+pub use servicecase::*;
 pub use tenant::*;
+pub use webhook::*;

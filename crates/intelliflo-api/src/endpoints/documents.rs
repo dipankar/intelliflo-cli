@@ -32,10 +32,7 @@ impl<'a> DocumentsEndpoint<'a> {
     /// Get a document
     pub async fn get(&self, client_id: i64, document_id: i64) -> Result<Document, ApiError> {
         self.client
-            .get(&format!(
-                "/clients/{}/documents/{}",
-                client_id, document_id
-            ))
+            .get(&format!("/clients/{}/documents/{}", client_id, document_id))
             .await
     }
 

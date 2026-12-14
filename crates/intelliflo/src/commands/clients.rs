@@ -1,6 +1,6 @@
 //! Clients command handler
 
-use crate::cli::{ClientsAction, ClientsCommand, ClientSubResourceAction};
+use crate::cli::{ClientSubResourceAction, ClientsAction, ClientsCommand};
 use crate::commands::read_input_data;
 use crate::context::Context;
 use crate::error::CliError;
@@ -14,9 +14,7 @@ pub async fn execute(
 ) -> Result<(), CliError> {
     match cmd.action {
         ClientsAction::List(opts) => {
-            let params = ListParams::new()
-                .top(opts.top)
-                .skip(opts.skip);
+            let params = ListParams::new().top(opts.top).skip(opts.skip);
             let params = if let Some(f) = opts.filter {
                 params.filter(f)
             } else {
@@ -111,13 +109,25 @@ async fn handle_addresses(
         ClientSubResourceAction::Create { client_id, data } => {
             let input = read_input_data(&data)?;
             let request = serde_json::from_value(input)?;
-            let address = ctx.client.clients().create_address(client_id, request).await?;
+            let address = ctx
+                .client
+                .clients()
+                .create_address(client_id, request)
+                .await?;
             output.print_data(&address)?;
         }
-        ClientSubResourceAction::Update { client_id, id, data } => {
+        ClientSubResourceAction::Update {
+            client_id,
+            id,
+            data,
+        } => {
             let input = read_input_data(&data)?;
             let request = serde_json::from_value(input)?;
-            let address = ctx.client.clients().update_address(client_id, id, request).await?;
+            let address = ctx
+                .client
+                .clients()
+                .update_address(client_id, id, request)
+                .await?;
             output.print_data(&address)?;
         }
         ClientSubResourceAction::Delete { client_id, id } => {
@@ -141,7 +151,11 @@ async fn handle_contacts(
         ClientSubResourceAction::Create { client_id, data } => {
             let input = read_input_data(&data)?;
             let request = serde_json::from_value(input)?;
-            let contact = ctx.client.clients().create_contact(client_id, request).await?;
+            let contact = ctx
+                .client
+                .clients()
+                .create_contact(client_id, request)
+                .await?;
             output.print_data(&contact)?;
         }
         _ => {
@@ -255,7 +269,11 @@ async fn handle_marketing_preferences(
 ) -> Result<(), CliError> {
     match action {
         ClientSubResourceAction::List { client_id } => {
-            let result = ctx.client.clients().list_marketing_preferences(client_id).await?;
+            let result = ctx
+                .client
+                .clients()
+                .list_marketing_preferences(client_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         _ => {

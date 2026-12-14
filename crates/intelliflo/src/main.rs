@@ -49,12 +49,7 @@ async fn run(cli: Cli) -> Result<(), CliError> {
     }
 
     // Build context with API client
-    let ctx = Context::new(
-        cli.profile.as_deref(),
-        cli.region.as_deref(),
-        cli.format,
-    )
-    .await?;
+    let ctx = Context::new(cli.profile.as_deref(), cli.region.as_deref(), cli.format).await?;
 
     match cli.command {
         cli::Commands::Clients(cmd) => commands::clients::execute(cmd, &ctx, &*output).await,

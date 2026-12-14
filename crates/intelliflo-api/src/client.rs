@@ -310,7 +310,7 @@ impl IntellifloClient {
     /// Parse error response body
     async fn parse_error_body(&self, response: Response) -> ApiErrorResponse {
         let text = response.text().await.unwrap_or_default();
-        serde_json::from_str(&text).unwrap_or_else(|_| ApiErrorResponse {
+        serde_json::from_str(&text).unwrap_or(ApiErrorResponse {
             code: None,
             message: Some(text),
             details: None,

@@ -218,7 +218,12 @@ impl Config {
             .clone()
             .or_else(|| profile.tenant_id.clone());
 
-        Ok(Credentials::new(client_id, client_secret, api_key, tenant_id))
+        Ok(Credentials::new(
+            client_id,
+            client_secret,
+            api_key,
+            tenant_id,
+        ))
     }
 
     /// Get the region for a profile

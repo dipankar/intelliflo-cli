@@ -21,7 +21,11 @@ pub async fn execute(
                 params
             };
 
-            let result = ctx.client.opportunities().list_for_client(client_id, params).await?;
+            let result = ctx
+                .client
+                .opportunities()
+                .list_for_client(client_id, params)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         OpportunitiesAction::ListLead { lead_id, options } => {
@@ -32,7 +36,11 @@ pub async fn execute(
                 params
             };
 
-            let result = ctx.client.opportunities().list_for_lead(lead_id, params).await?;
+            let result = ctx
+                .client
+                .opportunities()
+                .list_for_lead(lead_id, params)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         OpportunitiesAction::GetClient {

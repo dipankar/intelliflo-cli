@@ -117,13 +117,11 @@ async fn handle_auth(action: AuthAction, output: &dyn Output) -> Result<(), CliE
             api_key,
         } => {
             let mut config = Config::load()?;
-            let profile_name = profile
-                .or(config.default_profile.clone())
-                .ok_or_else(|| {
-                    CliError::InvalidInput(
-                        "No profile specified and no default profile set".to_string(),
-                    )
-                })?;
+            let profile_name = profile.or(config.default_profile.clone()).ok_or_else(|| {
+                CliError::InvalidInput(
+                    "No profile specified and no default profile set".to_string(),
+                )
+            })?;
 
             let credentials = ProfileCredentials {
                 client_secret: Some(client_secret),
@@ -131,20 +129,15 @@ async fn handle_auth(action: AuthAction, output: &dyn Output) -> Result<(), CliE
             };
             config.set_credentials(&profile_name, credentials);
             config.save_credentials()?;
-            output.print_success(&format!(
-                "Credentials saved for profile '{}'",
-                profile_name
-            ));
+            output.print_success(&format!("Credentials saved for profile '{}'", profile_name));
         }
         AuthAction::Logout { profile } => {
             let mut config = Config::load()?;
-            let profile_name = profile
-                .or(config.default_profile.clone())
-                .ok_or_else(|| {
-                    CliError::InvalidInput(
-                        "No profile specified and no default profile set".to_string(),
-                    )
-                })?;
+            let profile_name = profile.or(config.default_profile.clone()).ok_or_else(|| {
+                CliError::InvalidInput(
+                    "No profile specified and no default profile set".to_string(),
+                )
+            })?;
 
             let empty_creds = ProfileCredentials {
                 client_secret: None,
@@ -159,13 +152,11 @@ async fn handle_auth(action: AuthAction, output: &dyn Output) -> Result<(), CliE
         }
         AuthAction::Status { profile } => {
             let config = Config::load()?;
-            let profile_name = profile
-                .or(config.default_profile.clone())
-                .ok_or_else(|| {
-                    CliError::InvalidInput(
-                        "No profile specified and no default profile set".to_string(),
-                    )
-                })?;
+            let profile_name = profile.or(config.default_profile.clone()).ok_or_else(|| {
+                CliError::InvalidInput(
+                    "No profile specified and no default profile set".to_string(),
+                )
+            })?;
 
             match config.get_credentials(Some(&profile_name)) {
                 Ok(_) => {

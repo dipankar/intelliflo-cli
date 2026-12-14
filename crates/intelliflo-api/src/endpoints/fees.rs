@@ -70,10 +70,7 @@ impl<'a> FeesEndpoint<'a> {
         plan_id: i64,
     ) -> Result<PagedResponse<Fee>, ApiError> {
         self.client
-            .get(&format!(
-                "/clients/{}/plans/{}/fees",
-                client_id, plan_id
-            ))
+            .get(&format!("/clients/{}/plans/{}/fees", client_id, plan_id))
             .await
     }
 
@@ -101,10 +98,7 @@ impl<'a> FeesEndpoint<'a> {
     ) -> Result<Fee, ApiError> {
         self.client
             .post(
-                &format!(
-                    "/clients/{}/plans/{}/fees/{}",
-                    client_id, plan_id, fee_id
-                ),
+                &format!("/clients/{}/plans/{}/fees/{}", client_id, plan_id, fee_id),
                 &serde_json::json!({}),
             )
             .await

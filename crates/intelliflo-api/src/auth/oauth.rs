@@ -54,7 +54,10 @@ impl TokenManager {
             let cache = self.cached_token.read().await;
             if let Some(cached) = cache.as_ref() {
                 if cached.is_valid() {
-                    debug!("Using cached token (expires in {:?})", cached.time_remaining());
+                    debug!(
+                        "Using cached token (expires in {:?})",
+                        cached.time_remaining()
+                    );
                     return Ok(cached.access_token.clone());
                 }
             }

@@ -27,7 +27,11 @@ pub async fn execute(cmd: FeesCommand, ctx: &Context, output: &dyn Output) -> Re
         FeesAction::CreateClient { client_id, data } => {
             let input = read_input_data(&data)?;
             let request = serde_json::from_value(input)?;
-            let fee = ctx.client.fees().create_for_client(client_id, request).await?;
+            let fee = ctx
+                .client
+                .fees()
+                .create_for_client(client_id, request)
+                .await?;
             output.print_data(&fee)?;
         }
         FeesAction::UpdateClient {

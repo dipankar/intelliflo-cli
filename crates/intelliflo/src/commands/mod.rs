@@ -1,19 +1,19 @@
 //! Command handlers
 
-pub mod clients;
-pub mod leads;
 pub mod advisers;
-pub mod plans;
 pub mod assets;
-pub mod funds;
-pub mod opportunities;
-pub mod servicecases;
-pub mod quotes;
+pub mod clients;
+pub mod config;
 pub mod documents;
 pub mod fees;
-pub mod webhooks;
+pub mod funds;
+pub mod leads;
+pub mod opportunities;
+pub mod plans;
+pub mod quotes;
+pub mod servicecases;
 pub mod tenants;
-pub mod config;
+pub mod webhooks;
 
 use crate::cli::DataOptions;
 use crate::error::CliError;

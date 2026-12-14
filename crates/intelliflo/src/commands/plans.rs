@@ -26,15 +26,27 @@ pub async fn execute(
                 params
             };
 
-            let result = ctx.client.plans().list_for_client(client_id, params).await?;
+            let result = ctx
+                .client
+                .plans()
+                .list_for_client(client_id, params)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Get { client_id, plan_id } => {
-            let plan = ctx.client.plans().get_for_client(client_id, plan_id).await?;
+            let plan = ctx
+                .client
+                .plans()
+                .get_for_client(client_id, plan_id)
+                .await?;
             output.print_data(&plan)?;
         }
         PlansAction::Exists { client_id, plan_id } => {
-            let exists = ctx.client.plans().exists_for_client(client_id, plan_id).await?;
+            let exists = ctx
+                .client
+                .plans()
+                .exists_for_client(client_id, plan_id)
+                .await?;
             output.print_exists(exists);
         }
         PlansAction::Create { client_id, data } => {
@@ -54,7 +66,10 @@ pub async fn execute(
                 ctx.client.plans().patch(client_id, plan_id, input).await?
             } else {
                 let request = serde_json::from_value(input)?;
-                ctx.client.plans().update(client_id, plan_id, request).await?
+                ctx.client
+                    .plans()
+                    .update(client_id, plan_id, request)
+                    .await?
             };
             output.print_data(&plan)?;
         }
@@ -71,19 +86,35 @@ pub async fn execute(
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Contributions { client_id, plan_id } => {
-            let result = ctx.client.plans().list_contributions(client_id, plan_id).await?;
+            let result = ctx
+                .client
+                .plans()
+                .list_contributions(client_id, plan_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Withdrawals { client_id, plan_id } => {
-            let result = ctx.client.plans().list_withdrawals(client_id, plan_id).await?;
+            let result = ctx
+                .client
+                .plans()
+                .list_withdrawals(client_id, plan_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Valuations { client_id, plan_id } => {
-            let result = ctx.client.plans().list_valuations(client_id, plan_id).await?;
+            let result = ctx
+                .client
+                .plans()
+                .list_valuations(client_id, plan_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Beneficiaries { client_id, plan_id } => {
-            let result = ctx.client.plans().list_beneficiaries(client_id, plan_id).await?;
+            let result = ctx
+                .client
+                .plans()
+                .list_beneficiaries(client_id, plan_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Charges { client_id, plan_id } => {
@@ -91,7 +122,11 @@ pub async fn execute(
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Transactions { client_id, plan_id } => {
-            let result = ctx.client.plans().list_transactions(client_id, plan_id).await?;
+            let result = ctx
+                .client
+                .plans()
+                .list_transactions(client_id, plan_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         PlansAction::Fees { client_id, plan_id } => {

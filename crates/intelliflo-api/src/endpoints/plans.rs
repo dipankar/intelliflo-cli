@@ -194,10 +194,7 @@ impl<'a> PlansEndpoint<'a> {
         plan_id: i64,
     ) -> Result<PagedResponse<Charge>, ApiError> {
         self.client
-            .get(&format!(
-                "/clients/{}/plans/{}/charges",
-                client_id, plan_id
-            ))
+            .get(&format!("/clients/{}/plans/{}/charges", client_id, plan_id))
             .await
     }
 

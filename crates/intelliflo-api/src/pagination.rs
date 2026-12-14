@@ -130,7 +130,7 @@ impl<T> From<&PagedResponse<T>> for PaginationMeta {
             count: response.len(),
             total_count: response.count,
             has_more: response.has_more(),
-            next_skip: response.next_link.as_ref().and_then(|_| {
+            next_skip: response.next_link.as_ref().and({
                 // Parse skip from next_link if available
                 None // TODO: Parse actual skip value
             }),

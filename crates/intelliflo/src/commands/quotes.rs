@@ -24,7 +24,10 @@ pub async fn execute(
             let result = ctx.client.quotes().list(client_id, params).await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
-        QuotesAction::Get { client_id, quote_id } => {
+        QuotesAction::Get {
+            client_id,
+            quote_id,
+        } => {
             let quote = ctx.client.quotes().get(client_id, quote_id).await?;
             output.print_data(&quote)?;
         }
@@ -46,8 +49,15 @@ pub async fn execute(
                 .await?;
             output.print_data(&quote)?;
         }
-        QuotesAction::Results { client_id, quote_id } => {
-            let result = ctx.client.quotes().list_results(client_id, quote_id).await?;
+        QuotesAction::Results {
+            client_id,
+            quote_id,
+        } => {
+            let result = ctx
+                .client
+                .quotes()
+                .list_results(client_id, quote_id)
+                .await?;
             output.print_data_list(&result.items, result.count, result.has_more())?;
         }
         QuotesAction::Benefits {
