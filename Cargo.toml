@@ -19,35 +19,35 @@ tokio = { version = "1", features = ["full"] }
 futures = "0.3"
 
 # HTTP & networking
-reqwest = { version = "0.12", features = ["json", "multipart", "stream"] }
+reqwest = { version = "0.13", features = ["json", "multipart", "stream"] }
 url = "2"
 urlencoding = "2"
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = "0.8"
+toml = "1.2"
 chrono = { version = "0.4", features = ["serde"] }
 
 # CLI
 clap = { version = "4", features = ["derive", "env", "wrap_help", "string"] }
 
 # OAuth2
-oauth2 = "4"
+oauth2 = "5"
 
 # Error handling
-thiserror = "1"
+thiserror = "2"
 anyhow = "1"
 
 # Security
-secrecy = { version = "0.8", features = ["serde"] }
+secrecy = { version = "0.10", features = ["serde"] }
 
 # Configuration
-directories = "5"
+directories = "6"
 
 # Output formatting
-tabled = "0.15"
-colored = "2"
+tabled = "0.22"
+colored = "3"
 
 # Logging
 tracing = "0.1"
