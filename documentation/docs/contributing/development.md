@@ -356,11 +356,14 @@ pub async fn my_function() {
 
 ## Release Process
 
-The CLI is not published to crates.io and there is no release automation. To cut a version:
+The CLI is not published to crates.io. To cut a version:
 
-1. Update `version` in the workspace `Cargo.toml`
-2. Merge to `main`
-3. Tag the commit (e.g. `git tag v0.1.1 && git push --tags`)
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading
+2. Update `version` in the workspace `Cargo.toml`
+3. Merge to `main`
+4. Tag the commit and push the tag (e.g. `git tag v0.1.1 && git push origin v0.1.1`)
+
+Pushing the tag runs `.github/workflows/release.yml`, which creates the GitHub Release with that `CHANGELOG.md` section as its notes. The job fails if the section is missing.
 
 Users install a tag with `cargo install --git https://github.com/dipankar/intelliflo-cli --tag v0.1.1 intelliflo`.
 

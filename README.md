@@ -291,6 +291,12 @@ cd documentation && mkdocs serve
 
 Issues and pull requests are welcome at [github.com/dipankar/intelliflo-cli](https://github.com/dipankar/intelliflo-cli/issues). See the [development guide](documentation/docs/contributing/development.md).
 
+## Releasing
+
+Move the `[Unreleased]` entries in `CHANGELOG.md` under a new `## [X.Y.Z] - YYYY-MM-DD` heading, bump `version` in the workspace `Cargo.toml`, and merge that to `main`.
+Then tag the merge commit and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+The release workflow creates the GitHub Release with that `CHANGELOG.md` section as its notes, and fails if the section is missing.
+
 ## License
 
 MIT - see [LICENSE](LICENSE).
